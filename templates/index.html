@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>学生成绩管理系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #333; padding: 20px; }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { text-align: center; color: #1A3A5C; margin: 10px 0 20px; }
+  .banner { padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+  .banner.ok { background: #e6f7e9; color: #1e7e34; border: 1px solid #b7dfc0; }
+  .banner.fail { background: #fde8e8; color: #b02a37; border: 1px solid #f5c2c7; }
+  .card { background: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 16px; color: #1A3A5C; border-left: 4px solid #1A3A5C; padding-left: 8px; margin-bottom: 12px; }
+  .card h3 { font-size: 14px; color: #444; margin: 10px 0 6px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  label { font-size: 13px; color: #555; }
+  input, select { padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; width: 180px; }
+  button { padding: 6px 14px; border: none; border-radius: 4px; background: #1A3A5C; color: #fff; font-size: 13px; cursor: pointer; }
+  button:hover { background: #2c547e; }
+  a.btn { display: inline-block; padding: 6px 14px; border-radius: 4px; background: #1A3A5C; color: #fff; font-size: 13px; text-decoration: none; margin-right: 8px; }
+  a.btn:hover { background: #2c547e; }
+  .msg { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 10px; }
+  .msg.ok { background: #e6f7e9; color: #1e7e34; }
+  .msg.warn { background: #fff6e5; color: #a06a00; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: center; }
+  th { background: #eef2f7; color: #1A3A5C; }
+  tr:nth-child(even) td { background: #fafbfd; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 6px; }
+  nav { text-align: center; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>学生成绩管理系统</h1>
+
+  <!-- 任务 1：数据库连接状态 -->
+  {% if connected %}
+  <div class="banner ok">数据库连接成功　|　当前数据库名称：{{ db_name }}</div>
+  {% else %}
+  <div class="banner fail">数据库连接失败：{{ db_name }}（请检查 app.py 中的 DB_CONFIG 配置）</div>
+  {% endif %}
+
+  <nav>
+    <a class="btn" href="/">首页</a>
+    <a class="btn" href="/scores/join">三表连接查询</a>
+    <a class="btn" href="/stats">统计分析</a>
+    <a class="btn" href="/failing">不及格学生</a>
+    <a class="btn" href="/excellent">优秀学生</a>
+  </nav>
+
+  {% if message %}<div class="msg {{ message_type }}">{{ message }}</div>{% endif %}
+  {% if title %}<div class="subtitle">{{ title }}</div>{% endif %}
+
+  <!-- 任务 2：学生信息查询 -->
+  <div class="card">
+    <h2>学生信息查询</h2>
+    <form action="/students" method="post" class="row">
+      <label>查询方式</label>
+      <select name="query_type">
+        <option value="all">查询全部学生</option>
+        <option value="major" {% if section == 'students' and title and title.startswith('按专业') %}selected{% endif %}>按专业查询</option>
+        <option value="id" {% if section == 'students' and title and title.startswith('按学号') %}selected{% endif %}>按学号查询</option>
+      </select>
+      <input name="keyword" placeholder="专业名称 / 学号">
+      <button type="submit">查询</button>
+    </form>
+    {% if section == 'students' and rows %}
+    <table>
+      <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <!-- 任务 3：成绩录入 -->
+  <div class="card">
+    <h2>成绩录入</h2>
+    <form action="/score/add" method="post" class="row">
+      <label>学号</label><input name="student_id" required>
+      <label>课程编号</label><input name="course_id" required>
+      <label>成绩</label><input name="score" required>
+      <button type="submit">新增成绩</button>
+    </form>
+    {% if section == 'score_add' and rows %}
+    <table>
+      <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <!-- 任务 4：成绩修改 -->
+  <div class="card">
+    <h2>成绩修改</h2>
+    <form action="/score/update" method="post" class="row">
+      <label>学号</label><input name="student_id" required>
+      <label>课程编号</label><input name="course_id" required>
+      <label>新成绩</label><input name="new_score" required>
+      <button type="submit">修改成绩</button>
+    </form>
+    {% if section == 'score_update' and rows %}
+    <table>
+      <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <!-- 任务 5：成绩删除 -->
+  <div class="card">
+    <h2>成绩删除</h2>
+    <form action="/score/delete" method="post" class="row">
+      <label>学号</label><input name="student_id" required>
+      <label>课程编号</label><input name="course_id" required>
+      <button type="submit">删除成绩</button>
+    </form>
+  </div>
+
+  <!-- 任务 6 / 7 / 8 / 9 的查询结果展示 -->
+  {% if section in ('join', 'failing', 'excellent') and rows %}
+  <div class="card">
+    <h2>查询结果</h2>
+    <table>
+      <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  {% if section == 'score_update' and rows %}
+  <div class="card"><h2>查询结果</h2>
+    <table>
+      <tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- 任务 7：统计分析 -->
+  {% if section == 'stats' and stats %}
+  <div class="card">
+    <h2>统计分析</h2>
+
+    <h3>（1）每位学生的平均成绩</h3>
+    <table>
+      <tr>{% for h in stats.student_avg[0] %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in stats.student_avg[1] %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+
+    <h3>（2）每门课程的平均成绩、最高分与最低分</h3>
+    <table>
+      <tr>{% for h in stats.course_avg[0] %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in stats.course_avg[1] %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+
+    <h3>（3）平均成绩排名前 3 名的学生</h3>
+    <table>
+      <tr>{% for h in stats.top3[0] %}<th>{{ h }}</th>{% endfor %}</tr>
+      {% for r in stats.top3[1] %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+</body>
+</html>
